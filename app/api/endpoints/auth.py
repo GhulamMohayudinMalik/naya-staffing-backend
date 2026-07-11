@@ -22,9 +22,6 @@ def login_access_token(
     user = db.query(User).filter(User.email == form_data.username).first()
     if not user or not security.verify_password(form_data.password, user.hashed_password):
         raise HTTPException(status_code=400, detail="Incorrect email or password")
-    
-    if not user.is_verified:
-        raise HTTPException(status_code=403, detail="Account not verified. Please verify your email with the OTP.")
         
     # If the user was soft-deleted, logging in restores their account
     if user.deleted_at:
@@ -61,7 +58,7 @@ def register_user(
     otp_code = generate_otp()
     user_data["otp_code"] = otp_code
     user_data["otp_expires_at"] = datetime.now(timezone.utc) + timedelta(minutes=10)
-    user_data["is_verified"] = False
+    user_data["is_verified"] = True  # Auto-verify since frontend OTP page is not implemented
     
     db_user = User(**user_data)
     db.add(db_user)

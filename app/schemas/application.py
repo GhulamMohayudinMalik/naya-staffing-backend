@@ -19,9 +19,9 @@ class Application(ApplicationBase):
     job_id: int
     created_at: Optional[datetime] = None
     
-    # We can include nested models if needed
-    # job: Optional[Job] = None
-    # user: Optional[User] = None
-
     class Config:
         from_attributes = True
+
+class ApplicationWithDetails(Application):
+    job: Optional[Job] = None
+    user: Optional[User] = None

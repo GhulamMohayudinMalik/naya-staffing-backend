@@ -6,7 +6,7 @@ from app.models.job import Job
 from app.models.application import Application
 from app.models.user import User
 from app.schemas.job import Job as JobSchema, JobCreate
-from app.schemas.application import Application as ApplicationSchema, ApplicationCreate
+from app.schemas.application import Application as ApplicationSchema, ApplicationCreate, ApplicationWithDetails
 
 router = APIRouter()
 
@@ -83,3 +83,39 @@ def get_my_jobs(
     """
     jobs = db.query(Job).filter(Job.client_id == current_user.id).all()
     return jobs
+
+@router.get("/employer-applications", response_model=List[ApplicationWithDetails])
+def get_employer_applications(
+    db: Session = Depends(deps.get_db),
+    current_user: User = Depends(deps.get_current_client),
+) -> Any:
+    """
+    Get all applications for all jobs posted by the current employer.
+    """
+    applications = db.query(Application).join(Job).filter(Job.client_id == current_user.id).all()
+    return applications
+
+@router.put("/applications/{app_id}/status", response_model=ApplicationSchema)
+def update_application_status(
+    *,
+    db: Session = Depends(deps.get_db),
+    app_id: int,
+    status: str,
+    current_user: User = Depends(deps.get_current_client),
+) -> Any:
+    """
+    Update the status of an application for a job owned by the current employer.
+    """
+    application = db.query(Application).join(Job).filter(
+        Application.id == app_id, 
+        Job.client_id == current_user.id
+    ).first()
+    
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found or you don't have permission")
+        
+    application.status = status
+    db.add(application)
+    db.commit()
+    db.refresh(application)
+    return application
